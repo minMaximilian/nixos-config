@@ -34,15 +34,3 @@ prototype, dashboard, presentation, or one-off editor.
 - Write temporary artifacts under `/tmp/agent-artifacts/` unless the user asks for a
   repository file.
 - End with a concise chat summary and the artifact path instead of duplicating its content.
-
-## Impeccable Frontend Design
-
-For frontend design, redesign, critique, audit, polish, typography, color,
-layout, motion, accessibility, or UI hardening work, use Impeccable when it is
-installed.
-
-- Impeccable is installed declaratively by this flake for Codex and Amp.
-- Update it by bumping the `impeccable` flake input.
-- Start each project with `/impeccable init`.
-- Use `/impeccable audit`, `/impeccable critique`, and `/impeccable polish`
-  for UI quality passes before shipping.

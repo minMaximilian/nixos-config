@@ -10,13 +10,13 @@
   glib-networking,
   gst_all_1,
 }:
-stdenv.mkDerivation {
+stdenv.mkDerivation rec {
   pname = "deadlock-mod-manager";
-  version = "1.0.0";
+  version = "1.1.0";
 
   src = fetchurl {
-    url = "https://github.com/deadlock-mod-manager/deadlock-mod-manager/releases/download/v1.0.0/Deadlock.Mod.Manager_1.0.0_amd64.deb";
-    hash = "sha256-CpOatJHe8LSMTaItv7Q6VvhoxG9Fdg5FMZiBML7P+Fs=";
+    url = "https://github.com/deadlock-mod-manager/deadlock-mod-manager/releases/download/v${version}/Deadlock.Mod.Manager_${version}_amd64.deb";
+    hash = "sha256-GKHrDmjXlDZf9nvi6aczuT3gkCJG2Vaxe3PMZDAgUAk=";
   };
 
   nativeBuildInputs = [

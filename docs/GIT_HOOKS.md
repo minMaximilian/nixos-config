@@ -40,7 +40,10 @@ directory. There is no `git-format-repo` helper.
    it does not silently try another formatter. A missing formatter or unmatched
    filename is skipped.
 
-Paths are NUL-delimited to support spaces and newlines. The hook is not a
+Paths are NUL-delimited and use literal Git pathspecs, so spaces, newlines and
+brackets do not select other files. Formatters receive a `./`-prefixed filename
+so leading dashes are not options. Symlinks are skipped without touching their
+targets. The hook is not a
 transaction across formatter invocations: if a later formatter fails, earlier
 successful formatting/re-staging remains. Review the diff before retrying.
 

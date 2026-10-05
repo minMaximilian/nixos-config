@@ -9,6 +9,11 @@
     ...
   }: {
     checks = {
+      autostart = assert builtins.all (host:
+        import ../tests/autostart.nix {
+          home = host.config.home-manager.users.max;
+        }) (builtins.attrValues self.nixosConfigurations);
+        pkgs.runCommand "autostart-session-check" {} "touch $out";
       preservation = assert import ../tests/preservation.nix {
         config = self.nixosConfigurations.whiteforest.config;
       };
@@ -58,7 +63,7 @@
         '';
       url-privacy = pkgs.runCommand "url-privacy-tests" {nativeBuildInputs = [pkgs.python3];} ''
         export PYTHONDONTWRITEBYTECODE=1
-        python3 -m unittest discover -s ${../modules/home/gui/url-privacy} -p 'test_*.py' -v
+        python3 -m unittest discover -s ${../packages/url-privacy} -p 'test_*.py' -v
         touch "$out"
       '';
     };

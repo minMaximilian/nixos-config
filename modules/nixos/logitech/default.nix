@@ -12,10 +12,7 @@ in {
   };
 
   config = mkIf cfg.enable {
-    hardware.logitech.wireless = {
-      enable = true;
-      enableGraphical = true;
-    };
+    programs.solaar.enable = true;
 
     services.udev.extraRules = ''
       # Allow users in the wheel group to access /dev/uinput for Solaar rules

@@ -4,8 +4,11 @@
   stdenvNoCC,
   codex,
   fetchurl,
+  autoPatchelfHook,
+  glibc,
+  ncurses,
 }: let
-  codexVersion = "0.153.3";
+  codexVersion = "0.157.0";
   codexPackage =
     # Remove when fixed upstream: https://github.com/NixOS/nixpkgs/issues/550421
     if stdenv.hostPlatform.system == "x86_64-linux" && lib.versionOlder codex.version codexVersion
@@ -15,9 +18,14 @@
         version = codexVersion;
         src = fetchurl {
           url = "https://releases.openai.com/codex/releases/${codexVersion}/codex-package-x86_64-unknown-linux-musl.tar.gz";
-          hash = "sha256-R7sfs2+x29X+GvPrDbQi/7TDw42cF2LHYYqb7UbESmM=";
+          hash = "sha256-BC+FHqP8EIPEUVdSBSCUT8eQYytT68WA/JjqylWGKiU=";
         };
         dontUnpack = true;
+        nativeBuildInputs = [autoPatchelfHook];
+        buildInputs = [
+          glibc
+          ncurses
+        ];
         installPhase = ''
           runHook preInstall
           mkdir -p "$out"

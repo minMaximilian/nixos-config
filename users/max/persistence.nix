@@ -47,6 +47,7 @@
       ".local/share/Paradox Interactive"
       ".local/share/Tabletop Simulator"
       ".local/share/SlayTheSpire2"
+      ".config/VintagestoryData"
 
       # Switch emulator (firmware, prod.keys, saves, mods)
       ".config/Ryujinx"
@@ -115,11 +116,6 @@
       # Nix trusted flake settings, including permanently accepted
       # flake-provided binary caches.
       ".local/share/nix"
-
-      # Amp CLI session + credentials
-      ".amp"
-      ".config/amp"
-      ".local/share/amp"
 
       # Claude Code settings + credentials (manually configured for GLM Coding Plan)
       ".claude"

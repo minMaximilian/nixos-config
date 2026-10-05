@@ -152,4 +152,3 @@ vim.treesitter.language.register('bash', 'zsh')
 vim.opt.foldmethod = 'expr'
 vim.opt.foldexpr = 'v:lua.vim.treesitter.foldexpr()'
 vim.opt.foldenable = false
-

@@ -127,4 +127,3 @@ vim.api.nvim_create_autocmd('LspAttach', {
     vim.keymap.set('n', '<leader>dq', vim.diagnostic.setloclist, opts)
   end,
 })
-

@@ -18,9 +18,9 @@
         args = builtins.tail invocation;
       in ''
         if resolved=$(resolve_formatter ${lib.escapeShellArg cmd}); then
-          if "$resolved" ${lib.escapeShellArgs args} "$file"; then
+          if "$resolved" ${lib.escapeShellArgs args} "./$file"; then
             ${verboseEcho "  formatted with ${cmd}"}
-            git add -- "$file"
+            git --literal-pathspecs add -- "$file"
             return 0
           else
             echo "error: $resolved failed on $file" >&2
@@ -74,9 +74,8 @@
     format_file() {
       local file="$1"
 
-      # Skip files that disappeared between staging and hook execution
-      # (e.g. removed by another formatter or by the user).
-      [[ -f "$file" ]] || return 0
+      # Only format regular files, never follow a symlink to its target.
+      [[ -f "$file" && ! -L "$file" ]] || return 0
 
       ${formatterDispatch}
 
@@ -87,7 +86,7 @@
     # Check every staged path before formatting any of them. Restaging a partially
     # staged file would accidentally commit edits the user deliberately left out.
     while IFS= read -r -d ''' file; do
-      if ! git diff --quiet -- "$file"; then
+      if ! git --literal-pathspecs diff --quiet -- "$file"; then
         echo "error: partially staged file: $file; stage or stash its remaining edits first" >&2
         exit 1
       fi

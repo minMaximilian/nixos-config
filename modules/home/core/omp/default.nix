@@ -2,6 +2,7 @@
   config,
   inputs ? {},
   lib,
+  localPackages,
   ...
 }: let
   inherit (lib) mkEnableOption mkIf optionals;
@@ -25,5 +26,6 @@ in {
     ];
 
     programs.omp.enable = true;
+    programs.omp.package = localPackages.omp;
   };
 }

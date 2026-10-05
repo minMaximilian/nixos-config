@@ -1,10 +1,9 @@
 {pkgs, ...}: {
   imports = [
+    ./base.nix
     ../../modules/home/core/agent-rules
-    ../../modules/home/core/amp
     ../../modules/home/core/claude-code
     ../../modules/home/core/codex
-    ../../modules/home/core/impeccable
     ../../modules/home/core/omp
     ../../modules/home/core/odin
     ../../modules/home/core/zig
@@ -14,10 +13,8 @@
   home.packages = with pkgs; [go gopls go-tools devenv packwiz];
   myOptions = {
     agentRules.enable = true;
-    amp.enable = true;
     claude-code.enable = true;
     codex.enable = true;
-    impeccable.enable = true;
     omp.enable = true;
     odin.enable = true;
     zig.enable = true;

@@ -9,10 +9,14 @@
     else pkgs;
 in {
   codex = pkgs.callPackage ./codex {};
+  omp = pkgs.callPackage ./omp {ompSource = inputs.omp;};
   helium = pkgs.callPackage ./helium {};
   krita = pkgs.callPackage ./krita {};
-  vesktop = pkgs.vesktop.overrideAttrs (import ./vesktop {inherit (pkgs) lib xdg-utils;});
+  vesktop =
+    (pkgs.vesktop.override {electron_43 = pkgs.electron_44;})
+    .overrideAttrs (pkgs.callPackage ./vesktop {});
   url-privacy = pkgs.callPackage ./url-privacy {};
+  qbittorrent-search-plugins = (pkgs.callPackage ./qbittorrent-search-plugins {}).plugins;
   deadlock-mod-manager = pkgs.callPackage ./deadlock-mod-manager {};
 
   inherit (stable) jujutsu libreoffice;

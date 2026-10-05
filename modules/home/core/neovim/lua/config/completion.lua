@@ -88,4 +88,3 @@ require('blink.cmp').setup({
     nerd_font_variant = 'mono',
   },
 })
-

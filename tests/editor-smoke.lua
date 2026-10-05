@@ -10,6 +10,13 @@ local ok, err = pcall(function()
   assert(package.loaded['config.completion'])
   assert(package.loaded['config.ui'])
   assert(package.loaded['config.debug'])
+  local dap = require('dap')
+  assert(dap.adapters.lldb.type == 'executable')
+  assert(dap.adapters.lldb.command == 'lldb-dap')
+  assert(dap.adapters.lldb.args == nil)
+  for _, language in ipairs({ 'zig', 'c', 'cpp' }) do
+    assert(dap.configurations[language][1].type == 'lldb')
+  end
 end)
 if not ok then
   io.stderr:write(tostring(err) .. '\n')

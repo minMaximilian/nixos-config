@@ -7,8 +7,6 @@
   inherit (lib) mkEnableOption mkIf;
 
   cfg = config.myOptions.guiAutostart;
-  homeBin = "${config.home.profileDirectory}/bin";
-  systemBin = "/run/current-system/sw/bin";
 
   waitForDesktop = ''
     for _ in $(${pkgs.coreutils}/bin/seq 1 200); do
@@ -36,10 +34,13 @@
         "xdg-desktop-portal-gtk.service"
       ];
       Wants = ["xdg-desktop-portal.service"];
+      X-SwitchMethod = "keep-old";
     };
 
     Service = {
-      Type = "exec";
+      Type = lib.mkDefault "exec";
+      # ponytail: systemd remembers this session's launch, even after the app exits.
+      RemainAfterExit = true;
       ExecStart = mkLauncher name command;
       Environment = [
         "NIXOS_OZONE_WL=1"
@@ -52,14 +53,16 @@
 in {
   options.myOptions.guiAutostart = {
     enable = mkEnableOption "desktop application autostart services";
+    applications = lib.mkOption {
+      type = lib.types.attrsOf lib.types.str;
+      default = {};
+      description = "Named shell commands to launch once per graphical session.";
+    };
   };
 
   config = mkIf cfg.enable {
-    systemd.user.services = {
-      autostart-steam = mkAppService "steam" "${systemBin}/steam";
-      autostart-vesktop = mkAppService "vesktop" "${homeBin}/vesktop";
-      autostart-helium = mkAppService "helium" "${homeBin}/helium";
-      autostart-tidal = mkAppService "tidal" "${pkgs.hyprland}/bin/hyprctl dispatch exec \"[workspace 4 silent] ${homeBin}/tidal\"";
-    };
+    systemd.user.services = lib.mapAttrs' (name: command:
+      lib.nameValuePair "autostart-${name}" (mkAppService name command))
+    cfg.applications;
   };
 }

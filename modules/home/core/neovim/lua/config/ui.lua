@@ -38,4 +38,3 @@ require('Comment').setup()
 
 -- gitsigns
 require('gitsigns').setup()
-

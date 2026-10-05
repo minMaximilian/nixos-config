@@ -21,10 +21,6 @@
     ]
     + ":${config.home.profileDirectory}/bin:/run/current-system/sw/bin";
 in {
-  imports = lib.optionals hasNoctalia [
-    inputs.noctalia.homeModules.default
-  ];
-
   options.myOptions.noctalia = {
     enable = mkEnableOption "Noctalia desktop shell";
   };
@@ -39,6 +35,7 @@ in {
 
     programs.noctalia = {
       enable = true;
+      package = inputs.noctalia.packages.${pkgs.stdenv.hostPlatform.system}.default;
       systemd.enable = true;
 
       settings =
@@ -59,7 +56,6 @@ in {
           };
 
           shell.panel = {
-            background_blur = true;
             transparency_mode = "glass";
             borders = true;
             shadow = true;

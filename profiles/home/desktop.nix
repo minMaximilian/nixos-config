@@ -1,8 +1,11 @@
 {
+  config,
   lib,
   pkgs,
   ...
-}: {
+}: let
+  homeBin = "${config.home.profileDirectory}/bin";
+in {
   imports = [
     ../../modules/shared/theme.nix
     ../../modules/home/gui/autostart
@@ -28,7 +31,15 @@
   config.home.packages = with pkgs; [aseprite blockbench gimp komikku unrar vlc xournalpp tauon ryubing];
   config.programs.obs-studio.enable = true;
   config.myOptions = {
-    guiAutostart.enable = lib.mkDefault true;
+    guiAutostart = {
+      enable = lib.mkDefault true;
+      applications = {
+        helium = "${homeBin}/helium";
+        steam = "/run/current-system/sw/bin/steam";
+        vesktop = "${homeBin}/vesktop";
+        tidal = "${pkgs.hyprland}/bin/hyprctl dispatch exec \"[workspace 4 silent] ${homeBin}/tidal\"";
+      };
+    };
     discord.enable = lib.mkDefault true;
     ghostty.enable = lib.mkDefault true;
     helium.enable = lib.mkDefault true;
@@ -52,6 +63,10 @@
   };
   config.home.sessionVariables._JAVA_AWT_WM_NONREPARENTING = "1";
   config.systemd.user.startServices = "sd-switch";
+  # Dispatch returns after launching the window; it is not the application process.
+  config.systemd.user.services.autostart-tidal = lib.mkIf (config.myOptions.guiAutostart.enable && config.myOptions.guiAutostart.applications ? tidal) {
+    Service.Type = "oneshot";
+  };
   config.xdg.desktopEntries.xterm = {
     name = "XTerm";
     exec = "xterm";
@@ -60,6 +75,8 @@
   config.home.pointerCursor.enable = true;
   config.stylix = {
     enableReleaseChecks = false;
+    # Stylix's Hyprland target otherwise starts hyprpaper without a wallpaper.
+    targets.hyprland.hyprpaper.enable = lib.mkForce false;
     targets.hyprpaper.enable = lib.mkForce false;
     targets.vesktop.enable = false;
   };

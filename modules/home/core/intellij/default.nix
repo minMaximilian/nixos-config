@@ -11,7 +11,7 @@
   system = pkgs.stdenv.hostPlatform.system;
   ideaPlugins =
     if hasJetbrainsPlugins
-    then inputs.nix-jetbrains-plugins.plugins.${system}.idea-oss.${cfg.ideaVersion}
+    then inputs.nix-jetbrains-plugins.plugins.${system}.idea.${cfg.ideaVersion}
     else {};
   resolvedPlugins = map (id: ideaPlugins.${id}) cfg.plugins;
 
@@ -27,13 +27,13 @@ in {
 
     package = mkOption {
       type = types.package;
-      default = pkgs.jetbrains.idea-oss;
+      default = pkgs.jetbrains.idea;
       description = "The IntelliJ IDEA package to use.";
     };
 
     ideaVersion = mkOption {
       type = types.str;
-      default = pkgs.jetbrains.idea-oss.version;
+      default = cfg.package.version;
       description = ''
         The IDEA version to match plugins against.
         Must match a version in nix-jetbrains-plugins.
@@ -42,11 +42,10 @@ in {
 
     configDir = mkOption {
       type = types.str;
-      default = "IdeaIC2025.3";
+      default = "IntelliJIdea${lib.versions.majorMinor cfg.package.version}";
       description = ''
         The JetBrains config directory name under ~/.config/JetBrains/.
-        For idea-oss/community: IdeaIC<version>
-        For idea (ultimate/unified): IntelliJIdea<version>
+        Defaults to IntelliJIdea<major.minor> for the selected IDEA package.
       '';
     };
 

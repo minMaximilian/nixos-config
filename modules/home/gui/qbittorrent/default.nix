@@ -2,6 +2,7 @@
   config,
   lib,
   pkgs,
+  localPackages,
   ...
 }: let
   inherit (lib) mkEnableOption mkOption mkIf types;
@@ -32,80 +33,6 @@
   ];
 
   trackersString = lib.concatStringsSep "\\n" cfg.trackers;
-
-  # Search plugins fetched from upstream at build time — no vendored .py files.
-  # Sources: https://github.com/qbittorrent/search-plugins/wiki/Unofficial-search-plugins
-  #
-  # NOTE: Bitmagnet, Knaben, and kickasstorrents.ws do not have public
-  # qBittorrent search plugins available. The user's list likely came from
-  # Jackett/Prowlarr indexers. Use Jackett for those if needed.
-  searchPlugins = {
-    ## — Anime / Manga / Books —
-    # Nyaa.si — anime, manga, music, light novels, software
-    nyaasi = pkgs.fetchurl {
-      url = "https://raw.githubusercontent.com/MadeOfMagicAndWires/qBit-plugins/master/engines/nyaasi.py";
-      hash = "sha256-izjet9IthsPWQwDNWNVYECYOphuWsP1VLDdIIB3kTkY=";
-    };
-
-    ## — General Purpose —
-    # 1337x — movies, tv, music, games, anime, software
-    leetx = pkgs.fetchurl {
-      url = "https://raw.githubusercontent.com/v1k45/1337x-qBittorrent-search-plugin/master/leetx.py";
-      hash = "sha256-lLIrL8b+yBwf1/oiHMNEPaFW3c94a57NsM+UQ49tPXs=";
-    };
-    # TorrentGalaxy — movies, tv, games, music, anime, software
-    torrentgalaxy = pkgs.fetchurl {
-      url = "https://raw.githubusercontent.com/nindogo/qbtSearchScripts/master/torrentgalaxy.py";
-      hash = "sha256-lEjL68JOvy219CLU4K4TkXuFEqgtRluiftrVggLdwy4=";
-    };
-    # ThePirateBay — general purpose (LightDestory)
-    thepiratebay = pkgs.fetchurl {
-      url = "https://raw.githubusercontent.com/LightDestory/qBittorrent-Search-Plugins/master/src/engines/thepiratebay.py";
-      hash = "sha256-Co6D7q8VqmWnFIKNKO+bapkTnG4FYphnHUodXGp0N9U=";
-    };
-    # KickassTorrents (katcr.to) — general purpose
-    kickasstorrents = pkgs.fetchurl {
-      url = "https://raw.githubusercontent.com/LightDestory/qBittorrent-Search-Plugins/master/src/engines/kickasstorrents.py";
-      hash = "sha256-s+n3FPBpNqkYWzpUvVim9CMNE9E3jYcBIoTylVv2jWk=";
-    };
-    # BitSearch — torrent meta-search (BurningMop, Jan 2026)
-    bitsearch = pkgs.fetchurl {
-      url = "https://raw.githubusercontent.com/BurningMop/qBittorrent-Search-Plugins/main/bitsearch.py";
-      hash = "sha256-IbhW8C68woSXoCBTnoDTR9XfW24taZfULLX52QqyqJU=";
-    };
-    # SolidTorrents — privacy-friendly meta search
-    solidtorrents = pkgs.fetchurl {
-      url = "https://raw.githubusercontent.com/BurningMop/qBittorrent-Search-Plugins/refs/heads/main/solidtorrents.py";
-      hash = "sha256-txRD/bZ/NxTHIvLveIbON225TV15G0f7Jnz7NVmx/6A=";
-    };
-    # TorrentDownload — general purpose aggregator
-    torrentdownload = pkgs.fetchurl {
-      url = "https://raw.githubusercontent.com/LightDestory/qBittorrent-Search-Plugins/master/src/engines/torrentdownload.py";
-      hash = "sha256-M6apIwfjAg6c8pgEr1sGTb8QNsezg61wJzPEbyBpKAQ=";
-    };
-
-    ## — Specialised —
-    # YTS — high-quality movie torrents
-    yts = pkgs.fetchurl {
-      url = "https://codeberg.org/lazulyra/qbit-plugins/raw/branch/main/yts/yts.py";
-      hash = "sha256-VpihlTXG0Pcj7hiLY4AjX6kOMxgXdl7XknjBOSTnTiE=";
-    };
-    # EZTV — TV shows (official qBittorrent plugin)
-    eztv = pkgs.fetchurl {
-      url = "https://raw.githubusercontent.com/qbittorrent/search-plugins/master/nova3/engines/eztv.py";
-      hash = "sha256-adRW9Ufh7ZLXuatTCIfmut+BgZAtr9nB/SXkaoDGf+g=";
-    };
-    # LimeTorrents — general purpose (LightDestory, Jun 2025)
-    limetorrents = pkgs.fetchurl {
-      url = "https://raw.githubusercontent.com/LightDestory/qBittorrent-Search-Plugins/master/src/engines/limetorrents.py";
-      hash = "sha256-1aaN2+dE10MsXcH+di4KbBME5YQVSGr4grIyFKdY22Q=";
-    };
-    # AudioBook Bay — ebooks and audiobooks
-    audiobookbay = pkgs.fetchurl {
-      url = "https://raw.githubusercontent.com/nklido/qBittorrent_search_engines/master/engines/audiobookbay.py";
-      hash = "sha256-qBXBbaVw5YseuiEdS9H77oNd3c2ef5oaxj177L9By14=";
-    };
-  };
 in {
   options.myOptions.qbittorrent = {
     enable = mkEnableOption "qBittorrent torrent client";
@@ -162,6 +89,6 @@ in {
     # Enable the Search tab in qBittorrent via View → Search Engine.
     xdg.dataFile = lib.mapAttrs' (name: src:
       lib.nameValuePair "qBittorrent/nova3/engines/${name}.py" {source = src;})
-    searchPlugins;
+    localPackages.qbittorrent-search-plugins;
   };
 }

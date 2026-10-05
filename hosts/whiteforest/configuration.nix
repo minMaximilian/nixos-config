@@ -28,6 +28,13 @@
   };
 
   boot.kernelPackages = pkgs.linuxPackages_zen;
+  # Build the aarch64 Raspberry Pi DNS appliance (../pihole) locally; most
+  # paths are substituted, only small derivations run under QEMU.
+  boot.binfmt.emulatedSystems = ["aarch64-linux"];
+  nix.settings = {
+    extra-substituters = ["https://nixos-raspberrypi.cachix.org"];
+    extra-trusted-public-keys = ["nixos-raspberrypi.cachix.org-1:4iMO9LXa8BqhU+Rpg6LQKiGa2lsNh/j2oiYLNOQ5sPI="];
+  };
   environment.systemPackages = [
     (pkgs.callPackage ../../packages/gamescope-native {
       width = 3440;

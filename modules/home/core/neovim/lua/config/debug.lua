@@ -5,20 +5,16 @@ if nixCats('debug') then
 
   dapui.setup()
 
-  -- codelldb adapter (lldb-dap fallback)
-  dap.adapters.codelldb = {
-    type = 'server',
-    port = '${port}',
-    executable = {
-      command = 'lldb-dap',
-      args = { '--port', '${port}' },
-    },
+  -- ponytail: lldb-dap speaks stdio; no TCP listener or port allocation needed.
+  dap.adapters.lldb = {
+    type = 'executable',
+    command = 'lldb-dap',
   }
 
   dap.configurations.zig = {
     {
       name = 'Launch',
-      type = 'codelldb',
+      type = 'lldb',
       request = 'launch',
       program = function()
         return vim.fn.input('Path to executable: ', vim.fn.getcwd() .. '/zig-out/bin/', 'file')

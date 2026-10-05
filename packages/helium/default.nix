@@ -8,11 +8,11 @@
 }: let
   heliumPkg = appimageTools.wrapType2 rec {
     pname = "helium";
-    version = "0.15.1.1";
+    version = "0.18.2.1";
 
     src = fetchurl {
       url = "https://github.com/imputnet/helium-linux/releases/download/${version}/${pname}-${version}-x86_64.AppImage";
-      hash = "sha256-qz3w+nnvBgkpHT3E34dv4DvFuYlyzTAyg9tPYJFWs3o=";
+      hash = "sha256-qm7EQA3TQT9d1eYzpRQI4HzT894GJlAc1OVc3RNk3iE=";
     };
 
     extraInstallCommands = let
@@ -39,12 +39,12 @@
   '';
 
   libRedirectSource = fetchzip {
-    url = "https://github.com/libredirect/browser_extension/releases/download/v3.3.0/libredirect-3.3.0.zip";
-    hash = "sha256-iB6rwkFqToXoYGiEbkXb22Wnxq9UuXOT4TlI9a/Zvl8=";
+    url = "https://github.com/libredirect/browser_extension/releases/download/v3.4.0/libredirect-3.4.0.zip";
+    hash = "sha256-p9QI6nCrV9J3MOhscPo5vuBxCgUVFpZeC2pjrfjohrE=";
     stripRoot = false;
   };
 
-  libRedirect = runCommand "libredirect-3.3.0-configured" {nativeBuildInputs = [jq];} ''
+  libRedirect = runCommand "libredirect-3.4.0-configured" {nativeBuildInputs = [jq];} ''
       cp -R ${libRedirectSource} "$out"
       chmod -R u+w "$out"
 
@@ -72,7 +72,7 @@
       ' "$out/config.json" > "$out/config.json.tmp"
       mv "$out/config.json.tmp" "$out/config.json"
 
-      ${jq}/bin/jq '.version = "3.3.0.4"' "$out/manifest.json" > "$out/manifest.json.tmp"
+      ${jq}/bin/jq '.version = "3.4.0.4"' "$out/manifest.json" > "$out/manifest.json.tmp"
       mv "$out/manifest.json.tmp" "$out/manifest.json"
 
       substituteInPlace "$out/assets/javascripts/services.js" \

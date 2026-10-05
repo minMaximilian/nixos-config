@@ -24,13 +24,9 @@
     nixcord.inputs.nixpkgs.follows = "nixpkgs";
 
     noctalia.url = "github:noctalia-dev/noctalia";
+    noctalia.inputs.nixpkgs.follows = "nixpkgs";
 
-    omp.url = "github:can1357/oh-my-pi";
-
-    impeccable = {
-      url = "github:pbakaus/impeccable";
-      flake = false;
-    };
+    omp.url = "github:can1357/oh-my-pi/v18.4.9";
 
     rss-archive-proxy.url = "path:/home/max/workspace/repos/rss-archive-proxy";
     rss-archive-proxy.inputs.nixpkgs.follows = "nixpkgs";
