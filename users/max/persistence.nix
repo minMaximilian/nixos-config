@@ -14,6 +14,13 @@
         mode = "0700";
       }
 
+      # Writable rclone credentials and refreshed tokens; migrate existing data
+      # into /persist/home/max before activating this preservation mount.
+      {
+        directory = ".config/rclone";
+        mode = "0700";
+      }
+
       # Browser logins
       ".config/net.imput.helium"
 

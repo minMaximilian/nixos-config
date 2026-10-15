@@ -35,7 +35,7 @@
   };
 
   fileSystems."/mnt/hdd" = {
-    device = "/dev/disk/by-uuid/7dc7eb21-1d55-43da-aab6-daff5dfb1397";
+    device = "/dev/disk/by-partuuid/b9816d56-2d2c-4370-a6db-5796773dc219";
     fsType = "ext4";
     options = ["nofail"];
   };

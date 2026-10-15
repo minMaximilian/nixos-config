@@ -44,10 +44,11 @@ TRACKING_PREFIXES = (
 )
 
 FIXED_FRONTENDS = {
-    "nitter.net": "https://twitterviewer.net",
-    "nitter.privacydev.net": "https://twitterviewer.net",
-    "twitter.com": "https://twitterviewer.net",
-    "x.com": "https://twitterviewer.net",
+    "nitter.net": "https://nitter.meowing.monster",
+    "nitter.privacydev.net": "https://nitter.meowing.monster",
+    "twitterviewer.net": "https://nitter.meowing.monster",
+    "twitter.com": "https://nitter.meowing.monster",
+    "x.com": "https://nitter.meowing.monster",
 }
 
 

@@ -25,6 +25,13 @@
           bash ${../tests/password-migration.sh} ${../scripts/migrate-shadow-to-passwords.sh}
           touch "$out"
         '';
+      proton-drive-sync =
+        pkgs.runCommand "proton-drive-sync-tests" {
+          nativeBuildInputs = [pkgs.bash pkgs.coreutils pkgs.python3 pkgs.rclone];
+        } ''
+          python3 ${../tests/proton-drive-sync.py} ${../hosts/whiteforest/proton-drive-sync.sh}
+          touch "$out"
+        '';
       miniflux =
         pkgs.runCommand "miniflux-tests" {
           nativeBuildInputs = [pkgs.bash pkgs.coreutils pkgs.jq pkgs.python3];

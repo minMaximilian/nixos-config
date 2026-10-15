@@ -15,25 +15,32 @@ class UrlPrivacyTests(unittest.TestCase):
         value = "https://example.com/page?id=42&utm_source=test&igsi=NTc4MTIwNjQ2YQ%3D%3D&si=secret#part"
         self.assertEqual(url_privacy.transform(value, False), "https://example.com/page?id=42#part")
 
-    def test_redirects_x_after_cleaning(self):
-        value = "https://x.com/example/status/1?utm_source=test"
-        self.assertEqual(
-            url_privacy.transform(value, True),
-            "https://twitterviewer.net/example/status/1",
+    def test_redirects_twitter_and_former_frontends_after_cleaning(self):
+        hosts = (
+            "x.com",
+            "mobile.twitter.com",
+            "nitter.privacydev.net",
+            "nitter.net",
+            "twitterviewer.net",
         )
+        for host in hosts:
+            with self.subTest(host=host):
+                value = f"https://{host}/example/status/1?utm_source=test&lang=en#m"
+                self.assertEqual(
+                    url_privacy.transform(value, True),
+                    "https://nitter.meowing.monster/example/status/1?lang=en#m",
+                )
 
-    def test_normalizes_old_nitter_instance(self):
-        value = "https://nitter.privacydev.net/riotgames/status/2057879738350444726?lang=en#m"
-        self.assertEqual(
-            url_privacy.transform(value, True),
-            "https://twitterviewer.net/riotgames/status/2057879738350444726?lang=en#m",
-        )
+    def test_redirect_does_not_match_host_lookalikes(self):
+        for host in ("x.com.example.org", "twitterviewer.net.example.org"):
+            with self.subTest(host=host):
+                value = f"https://{host}/example/status/1"
+                self.assertEqual(url_privacy.transform(value, True), value)
 
-    def test_normalizes_nitter_net(self):
-        value = "https://nitter.net/example/status/1"
+    def test_clipboard_cleaning_keeps_original_twitter_host(self):
         self.assertEqual(
-            url_privacy.transform(value, True),
-            "https://twitterviewer.net/example/status/1",
+            url_privacy.transform("https://x.com/example/status/1?utm_source=test", False),
+            "https://x.com/example/status/1",
         )
 
     def test_leaves_other_frontends_to_browser_extension(self):

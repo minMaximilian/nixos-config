@@ -2,6 +2,7 @@
   imports = [
     ./hardware-configuration.nix
     ./storage.nix
+    ./proton-drive.nix
     ./feeds.nix
     ./home.nix
     ../../profiles/nixos/workstation.nix

@@ -45,51 +45,46 @@
   };
 
   libRedirect = runCommand "libredirect-3.4.0-configured" {nativeBuildInputs = [jq];} ''
-      cp -R ${libRedirectSource} "$out"
-      chmod -R u+w "$out"
+    cp -R ${libRedirectSource} "$out"
+    chmod -R u+w "$out"
 
-      ${jq}/bin/jq '
-        del(
-          .services.youtube,
-          .services.reddit,
-          .services.tiktok,
-          .services.instagram,
-          .services.imgur,
-          .services.medium,
-          .services.quora,
-          .services.pinterest,
-          .services.imdb,
-          .services.twitch,
-          .services.search,
-          .services.translate,
-          .services.maps,
-          .services.stackOverflow,
-          .services.wikipedia,
-          .services.bluesky
-        ) |
-        .services.twitter.options.enabled = true |
-        .services.fandom.options.enabled = true
-      ' "$out/config.json" > "$out/config.json.tmp"
-      mv "$out/config.json.tmp" "$out/config.json"
+    ${jq}/bin/jq '
+      del(
+        .services.youtube,
+        .services.reddit,
+        .services.tiktok,
+        .services.instagram,
+        .services.imgur,
+        .services.medium,
+        .services.quora,
+        .services.pinterest,
+        .services.imdb,
+        .services.twitch,
+        .services.search,
+        .services.translate,
+        .services.maps,
+        .services.stackOverflow,
+        .services.wikipedia,
+        .services.bluesky
+      ) |
+      .services.twitter.options.enabled = true |
+      .services.fandom.options.enabled = true
+    ' "$out/config.json" > "$out/config.json.tmp"
+    mv "$out/config.json.tmp" "$out/config.json"
 
-      ${jq}/bin/jq '.version = "3.4.0.4"' "$out/manifest.json" > "$out/manifest.json.tmp"
-      mv "$out/manifest.json.tmp" "$out/manifest.json"
+    ${jq}/bin/jq '.version = "3.4.0.5"' "$out/manifest.json" > "$out/manifest.json.tmp"
+    mv "$out/manifest.json.tmp" "$out/manifest.json"
 
-      substituteInPlace "$out/assets/javascripts/services.js" \
-        --replace-fail 'nitter: ["https://nitter.privacydev.net"]' 'nitter: ["https://twitterviewer.net"]' \
-        --replace-fail \
-        '    browser.storage.local.clear(() => browser.storage.local.set({ options }, () => resolve()))' \
-        '    options.fandom.enabled = true
-      options.nitter = ["https://twitterviewer.net"]
-      browser.storage.local.clear(() => browser.storage.local.set({ options }, () => resolve()))'
-
-      substituteInPlace "$out/assets/javascripts/utils.js" \
-        --replace-fail \
-        '  return new Promise(resolve => browser.storage.local.get("options", r => resolve(r.options)))' \
-        '  return new Promise(resolve => browser.storage.local.get("options", r => {
-      if (r.options) r.options.nitter = ["https://twitterviewer.net"]
-      resolve(r.options)
-    }))'
+    substituteInPlace "$out/assets/javascripts/services.js" \
+      --replace-fail 'nitter: ["https://nitter.privacydev.net"]' 'nitter: ["https://nitter.meowing.monster"]' \
+      --replace-fail \
+      '    browser.storage.local.clear(() => browser.storage.local.set({ options }, () => resolve()))' \
+      '    options.fandom.enabled = true
+    // Migrate former defaults on update without overriding custom instances.
+    options.nitter = options.nitter.map(instance =>
+      ["https://twitterviewer.net", "https://nitter.privacydev.net"].includes(instance)
+        ? defaults.nitter[0] : instance)
+    browser.storage.local.clear(() => browser.storage.local.set({ options }, () => resolve()))'
   '';
 
   heliumWithExtensions = writeShellScriptBin "helium" ''
