@@ -3,6 +3,7 @@
   lib,
   pkgs,
   inputs,
+  localPackages,
   ...
 }: {
   imports = [inputs.home-manager.nixosModules.home-manager];
@@ -13,7 +14,7 @@
     useGlobalPkgs = true;
     useUserPackages = true;
     backupFileExtension = "backup";
-    extraSpecialArgs = {inherit inputs;};
+    extraSpecialArgs = {inherit inputs localPackages;};
     users.max = import ./home.nix;
   };
   users = {
@@ -32,8 +33,7 @@
         ++ lib.optional config.virtualisation.docker.enable "docker"
         ++ lib.optional config.networking.networkmanager.enable "networkmanager"
         ++ lib.optional config.programs.gamemode.enable "gamemode"
-        ++ lib.optional config.hardware.amdgpu.opencl.enable "render"
-        ++ lib.optional (config.myOptions.android.enable or false) "kvm";
+        ++ lib.optional config.hardware.amdgpu.opencl.enable "render";
       openssh.authorizedKeys.keys = [
         "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFciJM84Q9pV8/QcDyO6fgHdPmYN9VgrMQhDY2hZ+a4p max@nixos"
       ];

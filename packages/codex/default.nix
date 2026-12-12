@@ -8,9 +8,9 @@
   glibc,
   ncurses,
 }: let
-  codexVersion = "0.157.0";
+  codexVersion = "0.174.0";
   codexPackage =
-    # Remove when fixed upstream: https://github.com/NixOS/nixpkgs/issues/550421
+    # Remove once nixos-unstable includes https://github.com/openai/codex/releases/tag/rust-v0.174.0
     if stdenv.hostPlatform.system == "x86_64-linux" && lib.versionOlder codex.version codexVersion
     then
       stdenvNoCC.mkDerivation {
@@ -18,7 +18,7 @@
         version = codexVersion;
         src = fetchurl {
           url = "https://releases.openai.com/codex/releases/${codexVersion}/codex-package-x86_64-unknown-linux-musl.tar.gz";
-          hash = "sha256-BC+FHqP8EIPEUVdSBSCUT8eQYytT68WA/JjqylWGKiU=";
+          hash = "sha256-w1TQhxRSFUnxt/aN4AwezqsWcu9iH0IegDugVqelEBM=";
         };
         dontUnpack = true;
         nativeBuildInputs = [autoPatchelfHook];

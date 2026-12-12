@@ -4,7 +4,7 @@ import argparse
 import os
 import re
 import sys
-from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+from urllib.parse import unquote_plus, urlsplit, urlunsplit
 
 
 TRACKING_KEYS = {
@@ -44,11 +44,12 @@ TRACKING_PREFIXES = (
 )
 
 FIXED_FRONTENDS = {
-    "nitter.net": "https://nitter.meowing.monster",
-    "nitter.privacydev.net": "https://nitter.meowing.monster",
-    "twitterviewer.net": "https://nitter.meowing.monster",
-    "twitter.com": "https://nitter.meowing.monster",
-    "x.com": "https://nitter.meowing.monster",
+    "nitter.net": "https://ruf.st",
+    "nitter.privacydev.net": "https://ruf.st",
+    "nitter.meowing.monster": "https://ruf.st",
+    "twitterviewer.net": "https://ruf.st",
+    "twitter.com": "https://ruf.st",
+    "x.com": "https://ruf.st",
 }
 
 
@@ -72,8 +73,14 @@ def sanitize_url(value: str) -> str:
     if parsed.scheme not in {"http", "https"} or not parsed.netloc:
         raise ValueError("expected one absolute HTTP(S) URL")
 
-    query = [(key, item) for key, item in parse_qsl(parsed.query, keep_blank_values=True) if not is_tracking_key(key)]
-    return urlunsplit((parsed.scheme, parsed.netloc, parsed.path, urlencode(query, doseq=True), parsed.fragment))
+    # Decode only keys for comparison. Re-encoding values can break signed links.
+    fields = parsed.query.split("&")
+    kept = [field for field in fields if not is_tracking_key(unquote_plus(field.partition("=")[0]))]
+    if len(kept) == len(fields):
+        return value
+    base, _, _ = value.partition("?")
+    _, marker, fragment = value.partition("#")
+    return base + ("?" + "&".join(kept) if kept else "") + marker + fragment
 
 
 def redirect_url(value: str) -> str:

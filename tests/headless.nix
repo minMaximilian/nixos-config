@@ -2,11 +2,6 @@
   inputs,
   system,
 }: let
-  overlay = import ../overlays;
-  openldap = version: {
-    inherit version;
-    overrideAttrs = f: {inherit version;} // f {};
-  };
   host = inputs.nixpkgs.lib.nixosSystem {
     inherit system;
     specialArgs = {inherit inputs;};
@@ -24,10 +19,7 @@
     ];
   };
 in
-  assert !(overlay {} {openldap = openldap "2.6.13";}).openldap.doCheck;
-  assert (overlay {} {openldap = openldap "2.6.14";}).openldap.version == "2.6.14";
-  assert !((overlay {} {openldap = openldap "2.6.14";}).openldap ? doCheck);
   assert !host.config.programs.hyprland.enable;
   assert !host.config.services.greetd.enable;
-  assert !(host.config.home-manager.users.max.myOptions.hyprland.enable or false);
+  assert !host.config.home-manager.users.max.wayland.windowManager.hyprland.enable;
     builtins.deepSeq host.config.system.build.toplevel.drvPath true

@@ -2,19 +2,16 @@
   config,
   pkgs,
   lib,
-  inputs ? {},
+  specialArgs,
   ...
 }: let
   inherit (lib) mkEnableOption mkIf;
   cfg = config.myOptions.neovim;
+  inputs = specialArgs.inputs or {};
   hasNixCats = inputs ? nixCats;
   hasNeovimNightly = inputs ? neovim-nightly;
   hasZlsOverlay = inputs ? zls-overlay;
-  hasStylix = config.lib ? stylix && config.lib.stylix ? colors;
-  colors =
-    if hasStylix
-    then config.lib.stylix.colors
-    else null;
+  colors = config.lib.stylix.colors or null;
 in {
   options.myOptions.neovim = {
     enable = mkEnableOption "Neovim with nixCats";
@@ -55,27 +52,9 @@ in {
               debug = cfg.debug.enable;
               godot = cfg.godot.enable;
             };
-            extra = lib.optionalAttrs hasStylix {
+            extra = lib.optionalAttrs (colors != null) {
               colors =
-                lib.genAttrs
-                [
-                  "base00"
-                  "base01"
-                  "base02"
-                  "base03"
-                  "base04"
-                  "base05"
-                  "base06"
-                  "base07"
-                  "base08"
-                  "base09"
-                  "base0A"
-                  "base0B"
-                  "base0C"
-                  "base0D"
-                  "base0E"
-                  "base0F"
-                ]
+                lib.genAttrs (map (digit: "base0${digit}") (lib.stringToCharacters "0123456789ABCDEF"))
                 (name: colors.${name});
             };
           };
@@ -86,7 +65,7 @@ in {
             lua-language-server
             glsl_analyzer
             nixd
-            nixpkgs-fmt
+            alejandra
             ols
             (
               if hasZlsOverlay

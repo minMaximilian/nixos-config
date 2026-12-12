@@ -1,27 +1,31 @@
 {
   pkgs,
-  inputs ? {},
+  inputs,
 }: let
-  # ponytail: explicit selections keep package provenance visible without an overlay.
-  stable =
-    if inputs ? nixpkgs-stable
-    then import inputs.nixpkgs-stable {inherit (pkgs.stdenv.hostPlatform) system;}
-    else pkgs;
+  stable = inputs.nixpkgs-stable.legacyPackages.${pkgs.stdenv.hostPlatform.system};
 in {
+  inherit stable;
   codex = pkgs.callPackage ./codex {};
-  omp = pkgs.callPackage ./omp {ompSource = inputs.omp;};
+  opencode = pkgs.callPackage ./opencode {};
+  ghidra-inspect-mcp = pkgs.callPackage ./ghidra-inspect-mcp {};
+  rea = pkgs.callPackage ./rea {};
   helium = pkgs.callPackage ./helium {};
-  krita = pkgs.callPackage ./krita {};
-  vesktop =
-    (pkgs.vesktop.override {electron_43 = pkgs.electron_44;})
-    .overrideAttrs (pkgs.callPackage ./vesktop {});
+  reolink = pkgs.callPackage ./reolink {};
+  rss-archive-proxy = pkgs.callPackage ./rss-archive-proxy {};
+  sonora = inputs.sonora.packages.${pkgs.stdenv.hostPlatform.system}.default;
+  statlocker-companion = pkgs.callPackage ./statlocker-companion {};
+  bedrock-on-linux = inputs.bedrock-on-linux.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs (old: {
+    postFixup =
+      (old.postFixup or "")
+      + ''
+        # Open host applications outside steam-run's private /tmp namespace.
+        wrapProgram "$out/bin/bedrock-on-linux" \
+          --set NIXOS_XDG_OPEN_USE_PORTAL 1
+      '';
+  });
+  vesktop = pkgs.vesktop.overrideAttrs (pkgs.callPackage ./vesktop {});
   url-privacy = pkgs.callPackage ./url-privacy {};
   qbittorrent-search-plugins = (pkgs.callPackage ./qbittorrent-search-plugins {}).plugins;
-  deadlock-mod-manager = pkgs.callPackage ./deadlock-mod-manager {};
-
-  inherit (stable) jujutsu libreoffice;
-  graalvm21 =
-    if inputs ? nixpkgs-graalvm21 && pkgs.stdenv.hostPlatform.system == "x86_64-linux"
-    then (import inputs.nixpkgs-graalvm21 {localSystem = "x86_64-linux";}).graalvm-ce
-    else null;
+  inherit (stable) jujutsu;
+  graalvm17 = pkgs.graalvmPackages.graalvm-oracle_17;
 }

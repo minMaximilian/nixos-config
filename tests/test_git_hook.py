@@ -19,8 +19,8 @@ def main(hook):
         formatter = commands / "black"
         formatter.write_text(
             f"#!{shutil.which('bash')}\n"
-            "test ! -f .formatter-fails || exit 7\n"
             'for file; do :; done\n'
+            '[[ "$file" != ./z-fail.py ]] || exit 7\n'
             '[[ "$file" != -* ]] || exit 8\n'
             'printf "formatted\\n" > "$file"\n'
         )
@@ -90,10 +90,13 @@ def main(hook):
 
         failure = repository("failure")
         (failure / "a.py").write_text("unformatted\n")
-        git(failure, "add", "a.py")
-        (failure / ".formatter-fails").touch()
+        (failure / "z-fail.py").write_text("fails\n")
+        git(failure, "add", ".")
+        index_before = git(failure, "write-tree")
         assert run(failure).returncode != 0
-        assert git(failure, "show", ":a.py") == b"unformatted\n"
+        assert (failure / "a.py").read_text() == "formatted\n"
+        assert git(failure, "write-tree") == index_before
+        assert run(root).returncode != 0  # Failed path discovery outside a repo
 
         delegated = repository("delegated")
         (delegated / "a.py").write_text("staged\n")

@@ -1,17 +1,9 @@
 {
-  lib,
   inputs,
   pkgs,
-  config,
   ...
 }: {
-  imports = [
-    ../../modules/nixos/memory
-  ];
-
-  nixpkgs.overlays = [(import ../../overlays/default.nix)];
   _module.args.localPackages = import ../../packages {inherit pkgs inputs;};
-  myOptions.memory.enable = true;
 
   nix = {
     settings = {
@@ -40,7 +32,6 @@
   };
 
   boot.loader.systemd-boot.configurationLimit = 10;
-  boot.initrd.systemd.enable = true;
   boot.loader.systemd-boot.enable = true;
   boot.loader.efi.canTouchEfiVariables = true;
   networking.networkmanager.enable = true;
@@ -59,10 +50,43 @@
     LC_TIME = "en_IE.UTF-8";
   };
 
+  zramSwap = {
+    enable = true;
+    memoryPercent = 50;
+    algorithm = "zstd";
+  };
+
+  systemd.oomd = {
+    enable = true;
+    enableRootSlice = true;
+    enableSystemSlice = true;
+    enableUserSlices = true;
+    settings.OOM = {
+      DefaultMemoryPressureDurationSec = "20s";
+    };
+  };
+
+  # Set memory pressure limits for user slices
+  systemd.slices."user-".sliceConfig = {
+    ManagedOOMMemoryPressure = "kill";
+    ManagedOOMMemoryPressureLimit = "80%";
+  };
+
+  # Keep earlyoom as a backup.
+  services.earlyoom = {
+    enable = true;
+    freeMemThreshold = 5;
+    freeSwapThreshold = 10;
+    extraArgs = [
+      "--prefer"
+      "^(electron|vesktop|discord|chromium|steam)$"
+      "--avoid"
+      "^(Hyprland|noctalia|pipewire|wireplumber)$"
+    ];
+    enableNotifications = true;
+  };
+
   nixpkgs.config.allowUnfree = true;
-  nixpkgs.config.permittedInsecurePackages = [
-    "olm-3.2.16"
-  ];
 
   environment.systemPackages = with pkgs; [
     wget

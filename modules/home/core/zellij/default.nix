@@ -29,6 +29,7 @@ in {
           };
         };
         keybinds = {
+          "unbind \"Ctrl o\"" = {};
           normal = {
             "bind \"Alt e\"" = {
               EditScrollback = {};

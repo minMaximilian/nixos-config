@@ -4,16 +4,6 @@
   lib,
   ...
 }: let
-  inherit
-    (lib)
-    mkEnableOption
-    mkIf
-    mkOption
-    types
-    ;
-
-  cfg = config.myOptions.lockscreen;
-
   # swayidle's systemd unit hardcodes PATH to bash only, so `noctalia`
   # (installed via home.packages by the noctalia home module) is not
   # resolvable. Use the absolute path via the user's home-manager profile
@@ -32,66 +22,42 @@
   dpmsOff = "${pkgs.wlopm}/bin/wlopm --off '*'";
   dpmsOn = "${pkgs.wlopm}/bin/wlopm --on '*'";
 in {
-  options.myOptions.lockscreen = {
-    enable = mkEnableOption "Lockscreen (swayidle for idle management, noctalia for the lock surface)";
+  # Hyprland supports swayidle's idle-notify and wlopm's output-power protocols.
+  services.swayidle = {
+    enable = true;
 
-    idleTimeout = mkOption {
-      type = types.int;
-      default = 600;
-      description = "Seconds of inactivity before locking";
+    events = {
+      before-sleep = "${pkgs.systemd}/bin/loginctl lock-session";
+      lock = lockCmd;
     };
 
-    dpmsTimeout = mkOption {
-      type = types.int;
-      default = 660;
-      description = "Seconds of inactivity before turning off displays";
-    };
-
-    lockOnStartup = mkOption {
-      type = types.bool;
-      default = false;
-      description = "Lock once when the graphical session starts";
-    };
+    timeouts = [
+      {
+        timeout = 600;
+        command = lockCmd;
+      }
+      {
+        timeout = 660;
+        command = dpmsOff;
+        resumeCommand = dpmsOn;
+      }
+    ];
   };
 
-  config = mkIf cfg.enable {
-    # Hyprland supports swayidle's idle-notify and wlopm's output-power protocols.
-    services.swayidle = {
-      enable = true;
+  systemd.user.services.swayidle.Unit.After = lib.mkForce "graphical-session.target";
 
-      events = {
-        before-sleep = "${pkgs.systemd}/bin/loginctl lock-session";
-        lock = lockCmd;
-      };
-
-      timeouts = [
-        {
-          timeout = cfg.idleTimeout;
-          command = lockCmd;
-        }
-        {
-          timeout = cfg.dpmsTimeout;
-          command = dpmsOff;
-          resumeCommand = dpmsOn;
-        }
-      ];
+  systemd.user.services.noctalia-startup-lock = {
+    Unit = {
+      Description = "Lock session once Noctalia is ready";
+      PartOf = ["graphical-session.target"];
+      After = ["graphical-session.target" "noctalia.service"];
     };
 
-    systemd.user.services.swayidle.Unit.After = lib.mkForce "graphical-session.target";
-
-    systemd.user.services.noctalia-startup-lock = mkIf cfg.lockOnStartup {
-      Unit = {
-        Description = "Lock session once Noctalia is ready";
-        PartOf = ["graphical-session.target"];
-        After = ["graphical-session.target" "noctalia.service"];
-      };
-
-      Service = {
-        Type = "oneshot";
-        ExecStart = startupLock;
-      };
-
-      Install.WantedBy = ["graphical-session.target"];
+    Service = {
+      Type = "oneshot";
+      ExecStart = startupLock;
     };
+
+    Install.WantedBy = ["graphical-session.target"];
   };
 }

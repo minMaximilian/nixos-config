@@ -8,11 +8,12 @@ migrate_passwords() (
   local shadow_file=$1 password_dir=$2 user hash out temporary=""
   shift 2
   local users=("$@")
+  local -A hashes=()
   if [[ ${#users[@]} -eq 0 ]]; then
     users=(max root)
   fi
 
-  # Preflight every destination before writing any password files.
+  # Validate the whole batch before publishing any password files.
   for user in "${users[@]}"; do
     if [[ ! $user =~ ^[a-zA-Z_][a-zA-Z0-9_.-]*[$]?$ ]]; then
       echo "invalid username: $user" >&2
@@ -22,7 +23,27 @@ migrate_passwords() (
       echo "refusing to overwrite $password_dir/$user" >&2
       return 1
     fi
+    if [[ -v hashes[$user] ]]; then
+      echo "duplicate username: $user" >&2
+      return 1
+    fi
+    hash=$(awk -F: -v u="$user" '$1 == u {if (seen++) exit 1; print $2}' "$shadow_file") || {
+      echo "cannot read a unique shadow entry for $user" >&2
+      return 1
+    }
+    case "$hash" in
+      "" | '!'* | '*'* | x)
+        if [[ $user == max ]]; then
+          echo "required login account max has no usable password" >&2
+          return 1
+        fi
+        echo "skip $user: password missing, locked or empty" >&2
+        continue
+        ;;
+    esac
+    hashes[$user]=$hash
   done
+  ((${#hashes[@]})) || return 1
 
   umask 077
   mkdir -p -- "$password_dir" || return
@@ -32,21 +53,10 @@ migrate_passwords() (
   fi
   trap 'if [[ -n "$temporary" ]]; then rm -f -- "$temporary"; fi' EXIT
 
-  for user in "${users[@]}"; do
-    hash=$(awk -F: -v u="$user" '$1 == u {print $2}' "$shadow_file") || return
-    case "$hash" in
-      "" | '!'* | '*'* | x)
-        echo "skip $user: password missing, locked or empty" >&2
-        continue
-        ;;
-    esac
-    if [[ $hash == *$'\n'* ]]; then
-      echo "duplicate shadow entries for $user" >&2
-      return 1
-    fi
+  for user in "${!hashes[@]}"; do
     out="$password_dir/$user"
     temporary=$(mktemp "$password_dir/.${user}.XXXXXX") || return
-    printf '%s\n' "$hash" > "$temporary" || return
+    printf '%s\n' "${hashes[$user]}" > "$temporary" || return
     if [[ $EUID -eq 0 ]]; then
       chown root:root -- "$temporary" || return
     fi

@@ -7,7 +7,10 @@ consumers can import and enable `homeModules.git-hooks` separately; importing
 ## Installation
 
 Home Manager provides `~/.config/git/templates/hooks/pre-commit`,
-`~/.editorconfig`, formatter packages and Git's `init.templateDir` setting.
+`~/.editorconfig` and formatter packages. With `programs.git.enable`, Home
+Manager sets `init.templateDir`. Otherwise it exports `GIT_TEMPLATE_DIR`
+for an externally installed Git. Start a new session to pick up that variable;
+it takes precedence over `init.templateDir`.
 Git copies templates when initializing repositories; updating the template does
 not automatically replace hooks in existing repositories.
 See [Git's hook documentation](https://git-scm.com/docs/githooks).
@@ -16,15 +19,13 @@ With Fish and this module enabled:
 
 | Command | Abbreviation | Action |
 | --- | --- | --- |
-| `git-init-hooks` | `gih` | Copy template hooks into the current repository |
+| `git-init-hooks` | `gih` | Install the pre-commit template into the repository |
 | `git-disable-hooks` | `gdh` | Rename pre-commit to pre-commit.disabled |
 | `git-enable-hooks` | `geh` | Rename it back |
 
-**Inspect and back up existing hooks first.** The copy command overwrites
-same-named files, and the rename commands can replace an existing destination.
-These helpers use the repository's Git directory; they do not manage a custom
-`core.hooksPath`. Do not run them in a repository whose hook manager owns that
-directory. There is no `git-format-repo` helper.
+**Inspect existing hooks first.** Installation replaces `pre-commit`, shared
+across linked worktrees. The rename commands refuse to overwrite a destination.
+All three helpers refuse a custom `core.hooksPath`.
 
 ## Commit behavior
 
@@ -36,16 +37,16 @@ directory. There is no `git-format-repo` helper.
    working tree unchanged. Stage or stash the remaining edits before retrying.
 3. Match staged filenames to formatter rules. Prefer an executable in
    `node_modules/.bin`, then PATH, using the first available invocation.
-4. Format the whole file and re-stage it. A formatter failure aborts the commit;
+4. Format whole files, then re-stage successful paths in one Git operation.
+   A formatter failure aborts the commit;
    it does not silently try another formatter. A missing formatter or unmatched
    filename is skipped.
 
 Paths are NUL-delimited and use literal Git pathspecs, so spaces, newlines and
 brackets do not select other files. Formatters receive a `./`-prefixed filename
 so leading dashes are not options. Symlinks are skipped without touching their
-targets. The hook is not a
-transaction across formatter invocations: if a later formatter fails, earlier
-successful formatting/re-staging remains. Review the diff before retrying.
+targets. If a later formatter fails, the hook leaves the index alone. Earlier
+formatting remains in the working tree. Review the diff before retrying.
 
 Project markers checked: `.husky/`, `.lefthook/`,
 `lefthook.{yml,yaml}`, `.lefthook.{yml,yaml}`,
@@ -57,7 +58,7 @@ Project markers checked: `.husky/`, `.lefthook/`,
 myOptions.git-hooks.enable = true;
 myOptions.formatters.verbose = true;
 # Override a rule; arguments are separate strings, not shell commands.
-myOptions.formatters.systemFormatters.".*\\\\.py$" = [
+myOptions.formatters.systemFormatters.".*\\.py$" = [
   [ "black" "--quiet" ]
 ];
 ```

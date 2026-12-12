@@ -1,12 +1,17 @@
 {
   config,
   pkgs,
+  localPackages,
   lib,
   ...
 }: let
-  inherit (lib) mkEnableOption mkIf;
-
-  cfg = config.myOptions.guiAutostart;
+  homeBin = "${config.home.profileDirectory}/bin";
+  applications = {
+    helium = "${homeBin}/helium";
+    steam = "/run/current-system/sw/bin/steam";
+    vesktop = "${homeBin}/vesktop";
+    sonora = lib.getExe localPackages.sonora;
+  };
 
   waitForDesktop = ''
     for _ in $(${pkgs.coreutils}/bin/seq 1 200); do
@@ -38,31 +43,19 @@
     };
 
     Service = {
-      Type = lib.mkDefault "exec";
-      # ponytail: systemd remembers this session's launch, even after the app exits.
+      Type = "exec";
+      # systemd remembers this session's launch, even after the app exits.
       RemainAfterExit = true;
       ExecStart = mkLauncher name command;
       Environment = [
         "NIXOS_OZONE_WL=1"
-        "ELECTRON_OZONE_PLATFORM_HINT=auto"
       ];
     };
 
     Install.WantedBy = ["graphical-session.target"];
   };
 in {
-  options.myOptions.guiAutostart = {
-    enable = mkEnableOption "desktop application autostart services";
-    applications = lib.mkOption {
-      type = lib.types.attrsOf lib.types.str;
-      default = {};
-      description = "Named shell commands to launch once per graphical session.";
-    };
-  };
-
-  config = mkIf cfg.enable {
-    systemd.user.services = lib.mapAttrs' (name: command:
-      lib.nameValuePair "autostart-${name}" (mkAppService name command))
-    cfg.applications;
-  };
+  systemd.user.services = lib.mapAttrs' (name: command:
+    lib.nameValuePair "autostart-${name}" (mkAppService name command))
+  applications;
 }

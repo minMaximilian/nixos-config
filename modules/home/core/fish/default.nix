@@ -12,17 +12,7 @@ in {
   };
 
   config = mkIf cfg.enable {
-    home.packages = lib.attrValues {
-      inherit
-        (pkgs)
-        zoxide
-        fzf
-        fd
-        bat
-        nodejs_24
-        kakoune
-        ;
-    };
+    home.packages = with pkgs; [bat fd fzf];
 
     programs = {
       fish = {

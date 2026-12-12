@@ -1,10 +1,5 @@
 {
-  pkgs,
-  inputs,
-  ...
-}: {
   imports = [../../profiles/home/base.nix];
-  _module.args.localPackages = import ../../packages {inherit pkgs inputs;};
   home.username = "max";
   home.homeDirectory = "/home/max";
   programs.git.settings.user = {

@@ -1,58 +1,168 @@
 # NixOS configuration
 
-Personal NixOS hosts with explicitly composed system and Home Manager profiles.
-No directory auto-discovery: adding a file does not enable or export it.
+Personal NixOS configuration with explicitly composed NixOS and Home Manager
+profiles. Adding a file does not enable or export it.
 
-```text
-flake.nix → hosts/default.nix → hosts/<host>/configuration.nix
-                              ├── profiles/nixos/{workstation,gaming}.nix
-                              ├── users/max/nixos.nix → users/max/home.nix
-                              └── hosts/<host>/home.nix → profiles/home/*.nix
+| Host | Role |
+| --- | --- |
+| [`whiteforest`](hosts/whiteforest/) | Workstation and gaming host with a tmpfs root, Preservation, local storage and feed services, and on-demand Proton VPN |
+| [`ravenholm`](hosts/ravenholm/) | Workstation and gaming host; does not use Whiteforest's persistence policy |
 
-profiles → focused modules → native NixOS / Home Manager options
-packages/ → local package recipes, independent of module policy
+See [Architecture and rollout](docs/ARCHITECTURE.md) for ownership, desktop
+workarounds, and state that must be migrated before switching. See
+[Git hook behavior and installation](docs/GIT_HOOKS.md) for per-repository setup.
+
+## Whiteforest recovery and auditing
+
+- Run `nix run .#audit-persistence` as your normal user before reboot to see
+  files outside home mounts, grouped by directory. Add `-- --include-cache`
+  for caches. Symlinks and mounted trees are skipped. Review candidates;
+  generated files and logs can also appear. A partial scan exits nonzero.
+- [Offline replacement disk plan](docs/DISKO.md) (separate from host activation).
+- [Encrypted credential recovery](docs/CREDENTIALS.md) with post-quantum age.
+
+## System updates
+
+Build without activating first (see [Verification](#verification)). Update
+the lock only when intentional, then review it:
+
+```sh
+nix flake update
 ```
 
-Host hardware, storage, displays and services belong in `hosts/`; identity and
-personal state belong in `users/max/`. Profiles choose features; modules configure
-one concern. See [the architecture audit](docs/ARCHITECTURE.md) for the comparison,
-compatibility contract, file inventory and rollout precautions.
+Read the [rollout and rollback checklist](docs/ARCHITECTURE.md#rollout-and-rollback)
+before a switch. On Whiteforest, [provision the Miniflux environment file](docs/ARCHITECTURE.md#whiteforest-credentials)
+before switching and prepare any state moves while the
+old files are still visible, and check the [HDD warning](#one-time-hdd-preparation)
+if its large partition has not yet been prepared. Activate only the host
+that you are on:
 
-Desktop profiles select autostart applications; the autostart module owns only
-session lifecycle. Normal app exits remain recorded until logout, and rebuilds
-leave those launch units alone. Background services still use normal Home Manager
-switching. Changes to existing autostart commands take effect at the next login.
+```sh
+sudo nixos-rebuild switch --flake .#whiteforest
+```
 
-External HTTP(S) links use the URL-privacy launcher. In Hyprland it focuses the
-first existing Helium window before opening the cleaned URL, avoiding Chromium's
-[last-focused popup/web-app regression](https://issues.chromium.org/issues/546631293).
-Normal browser launches are unchanged; no profile data is rewritten. After
-activating a Helium package update, fully quit and reopen Helium so new links do
-not continue to use the old running binary.
+For Ravenholm instead:
 
-Twitter/X links default to [Meowing Monster's Nitter fork](https://nitter.meowing.monster)
-in both the external URL launcher and Helium's LibRedirect extension. The launcher
-also redirects former TwitterViewer and old Nitter URLs. LibRedirect migrates its
-former default instances on update but preserves custom choices; copied links
-are still only cleaned, not redirected.
+```sh
+sudo nixos-rebuild switch --flake .#ravenholm
+```
 
-This is a convenience frontend, not an anonymity guarantee. The 2026-10-07 review
-confirmed direct Twitter media requests by default, an open redirect in the
-preferences endpoint, and no verified server-log retention guarantee. These
-tradeoffs were explicitly accepted. Its [media-proxy preference](https://nitter.meowing.monster/settings)
-can be enabled separately; this configuration does not set it. Bot protection
-may require JavaScript. After activating the update, fully quit and reopen Helium
-to load LibRedirect 3.4.0.5 and migrate the old selection.
+`nix profile list` can identify imperative copies that shadow declarative
+packages. If an older REA, Reolink, Statlocker or `claude-code-nix` profile entry
+still exists, remove it only after verifying its replacement is active.
 
-Whiteforest uses the Hyprland portal's
-[`screencopy.force_shm`](https://wiki.hypr.land/Hypr-Ecosystem/xdg-desktop-portal-hyprland/#configuration)
-setting for screen sharing. Its Electron capture path fails to import DMA-BUF
-frames (`EGL_BAD_MATCH`), leaving Vesktop without a video stream. Shared-memory
-capture avoids that path but can cost more CPU at high resolutions; Ravenholm
-retains the default DMA-BUF path. After rebuilding Whiteforest, fully quit Vesktop,
-restart the portals with
-`systemctl --user restart xdg-desktop-portal-hyprland.service xdg-desktop-portal.service`,
-then reopen Vesktop. Restarting the portals ends any active screen shares.
+## Desktop
+
+Both hosts use Hyprland under UWSM with [XWayland](https://wiki.hypr.land/configuring/extra/xwayland/)
+for legacy X11 clients. Neither host enables standalone Xorg or selects
+`xterm`. The desktop uses Nixpkgs' [Krita 6](https://krita.org/en/release-notes/krita-5-3-release-notes/),
+the Qt 6 release with native Wayland support. After switching, manually check
+that a legacy X11 client opens through XWayland. In Krita, test tablet input
+(including pressure) and open, save and reopen a copy of a representative
+`.kra` file.
+
+Autostart commands take effect at the next login. To pick up a package update
+earlier, fully quit and reopen the running app. For Vesktop, that includes
+tray processes and any old Discord client; launch `vesktop`, not `discord`.
+For Helium, a full restart also loads the updated LibRedirect extension.
+
+External HTTP(S) links are cleaned and opened in Helium. Twitter/X links
+default to [mizuki::nitter](https://ruf.st) in both the launcher and LibRedirect;
+the launcher also handles former TwitterViewer and Nitter URLs. LibRedirect
+migrates old defaults but preserves custom choices. Copied links are cleaned,
+not redirected. The instance is a convenience frontend, not an anonymity
+guarantee: media links can go directly to Twitter, server-log retention is
+unverified, and its [preferences](https://ruf.st/settings) are not managed here.
+
+Both workstations use Bootvine for boot and shutdown status. Press `q`, `Esc`
+or `Ctrl-C` to return to systemd status lines unless a passphrase prompt is open.
+
+## Terminal shortcuts
+
+Hyprland's `Super+Q` opens Ghostty in a UWSM app scope and attaches to or creates
+a Zellij session. Zellij leaves `Ctrl+O` unbound so Neovim receives its jump-list
+shortcut. See [Zellij's shortcut collision guide](https://zellij.dev/tutorials/colliding-keybindings/).
+The desktop retains Stylix's generated Zellij theme, including in simplified
+UI; Ghostty supplies the ANSI colors inside panes. Closing a window detaches
+from the session. Shutdown preserves serialized layouts for resurrection,
+not running processes; see [state migration](docs/ARCHITECTURE.md#whiteforest-persistence-rollout)
+before enabling the Zellij mounts.
+
+## Whiteforest Proton VPN
+
+This is [Proton's manual Linux WireGuard workflow](https://protonvpn.com/support/wireguard-linux/#wg-quick)
+using NixOS's `wg-quick` service. Sign in to your [Proton account](https://account.protonvpn.com/),
+choose **Downloads → WireGuard configuration**, select **Linux** and a server,
+then [generate and download a fresh `.conf`](https://protonvpn.com/support/wireguard-configurations/).
+Use a fresh profile rather than an older one that may lack IPv6 support.
+
+On Whiteforest, with `/persist` mounted, install the downloaded file as root:
+
+```sh
+sudo install -d -m 0700 /persist/etc/wireguard
+sudo install -m 0600 /path/to/download.conf /persist/etc/wireguard/protonvpn.conf
+```
+
+The profile contains your private key. Keep it, including any remaining
+downloaded copy, private; never put it in the repository or the Nix store.
+After activating the configuration, start the tunnel on demand:
+
+```sh
+sudo systemctl start wg-quick-protonvpn
+sudo wg show protonvpn
+resolvectl status protonvpn
+```
+
+Generate traffic and confirm a recent handshake and transfer in `wg show`,
+and check that `resolvectl` shows the profile's DNS on the tunnel. Use
+[Proton's public IP checker](https://protonvpn.com/what-is-my-ip-address),
+[its linked IPv6 test](https://test-ipv6.com/) and
+[its DNS leak check instructions](https://protonvpn.com/support/dns-leaks-privacy/#how-to-check-for-dns-leaks)
+to verify the tunnel egress and that your regular public IP or ISP DNS is not
+exposed. For these checks, use the system resolver rather than a browser's
+custom DNS provider.
+
+```sh
+sudo systemctl stop wg-quick-protonvpn
+```
+
+The tunnel is **on demand only** and does not start at boot. There is **no Proton
+app kill switch**: traffic uses the normal network outside the tunnel when the
+service is stopped. The firewall uses NixOS's default `loose` reverse-path
+filter; it is not disabled for Proton VPN. These are deployment checks, not a
+report of live VPN connectivity.
+
+Proton Drive below is a separate service and does not require this VPN.
+
+## Verification
+
+Use the existing lock and build both host closures before switching when
+changing shared configuration:
+
+```sh
+nix fmt
+nix flake check --no-build --no-write-lock-file
+nix flake check --no-write-lock-file
+nix build .#nixosConfigurations.whiteforest.config.system.build.toplevel --no-write-lock-file
+nix build .#nixosConfigurations.ravenholm.config.system.build.toplevel --no-write-lock-file
+```
+
+Add `--dry-run` to see a build plan without building. Git-backed `.` reads
+the working tree for tracked files. Add new sources to Git before checking.
+For untracked files, `nix flake check "path:$PWD" --no-build --no-write-lock-file`
+also includes ignored files; use it only in a clean source directory.
+The [RSS archive proxy](packages/rss-archive-proxy) builds from this checkout.
+The no-build
+check evaluates configurations and checks; it does not execute the fixtures
+or exercise login, UI, networking or persistence across a reboot.
+
+## Reuse on a work MacBook
+
+The six opt-in [Home Manager exports](modules/home/exports.nix) are `neovim`,
+`ideavim`, `git`, `git-hooks`, `fish` and `zellij`. The
+[source-only work-flake example](docs/ARCHITECTURE.md#work-macbook-reuse)
+avoids evaluating unrelated root flake inputs. A real Mac
+build and physical keyboard check are separate from module evaluation.
 
 ## Whiteforest data drives
 
@@ -99,7 +209,7 @@ activation so it cannot remain mounted at the new HDD's path:
 
 ```sh
 sudo systemctl stop mnt-hdd.mount
-sudo nixos-rebuild switch --flake "path:$PWD#whiteforest"
+sudo nixos-rebuild switch --flake .#whiteforest
 findmnt /mnt/hdd
 df -h /mnt/hdd
 systemctl status hdd-storage-prepare.service
@@ -185,35 +295,3 @@ interrupted Proton uploads can leave drafts that need manual resolution.
 The [Proton backend remains experimental](https://rclone.org/protondrive/), and
 [bisync documents its safety rules and backend limitations](https://rclone.org/bisync/).
 Local-folder access does not depend on either service succeeding.
-
-## Reuse on a work MacBook
-
-The explicit [Home Manager exports](modules/home/exports.nix) are `neovim`,
-`ideavim`, `git`, `git-hooks`, `fish` and `zellij`. Each is opt-in, without
-personal identity or Linux desktop configuration. Existing editor shortcuts are
-shared unchanged; no Command-key substitutions are introduced.
-
-Use selected modules in standalone Home Manager or a future nix-darwin host.
-The [source-only work-flake example](docs/ARCHITECTURE.md#work-macbook-reuse)
-avoids evaluating this personal flake's local RSS proxy input. Darwin module
-evaluation is tested; a Mac build and physical keyboard test are still required.
-
-## Verification
-
-```sh
-nix fmt
-nix flake check --no-build --no-write-lock-file
-nix flake check --no-write-lock-file
-nix build .#nixosConfigurations.whiteforest.config.system.build.toplevel --dry-run
-nix build .#nixosConfigurations.ravenholm.config.system.build.toplevel --dry-run
-```
-
-For an unstaged checkout, use `path:$PWD` instead of `.` so Nix includes new files.
-This flake deliberately retains its local `rss-archive-proxy` input; building the
-personal hosts requires that checkout.
-
-**Before activating Whiteforest:** preserve existing qBittorrent mutable state as
-described in [rollout](docs/ARCHITECTURE.md#rollout-and-rollback). No activation,
-password migration or reboot is part of the architecture refactor.
-
-[Git hook behavior and installation](docs/GIT_HOOKS.md).

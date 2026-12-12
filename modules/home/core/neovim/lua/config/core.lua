@@ -13,24 +13,9 @@ vim.keymap.set({ 'n', 'v' }, '<leader>p', '"+p', { desc = 'Paste from clipboard'
 -- Colorscheme from stylix
 local colors = nixCats.extra.colors
 if colors then
-  require('base16-colorscheme').setup({
-    base00 = '#' .. colors.base00,
-    base01 = '#' .. colors.base01,
-    base02 = '#' .. colors.base02,
-    base03 = '#' .. colors.base03,
-    base04 = '#' .. colors.base04,
-    base05 = '#' .. colors.base05,
-    base06 = '#' .. colors.base06,
-    base07 = '#' .. colors.base07,
-    base08 = '#' .. colors.base08,
-    base09 = '#' .. colors.base09,
-    base0A = '#' .. colors.base0A,
-    base0B = '#' .. colors.base0B,
-    base0C = '#' .. colors.base0C,
-    base0D = '#' .. colors.base0D,
-    base0E = '#' .. colors.base0E,
-    base0F = '#' .. colors.base0F,
-  })
+  require('base16-colorscheme').setup(vim.tbl_map(function(color)
+    return '#' .. color
+  end, colors))
 end
 
 vim.opt.number = true
@@ -83,10 +68,14 @@ vim.diagnostic.config({
 -- Auto-save when leaving insert mode or switching away
 vim.o.autowriteall = true
 vim.api.nvim_create_autocmd({ 'InsertLeave', 'TextChanged', 'FocusLost', 'BufLeave' }, {
+  nested = true, -- Run the same write hooks as an explicit :write.
   callback = function(args)
     local buf = args.buf
     if vim.bo[buf].modified and vim.bo[buf].buftype == '' and vim.fn.bufname(buf) ~= '' then
-      vim.api.nvim_buf_call(buf, function() vim.cmd('silent! write') end)
+      local ok, err = pcall(vim.api.nvim_buf_call, buf, function() vim.cmd.write() end)
+      if not ok then
+        vim.notify('Autosave failed: ' .. tostring(err), vim.log.levels.ERROR)
+      end
     end
   end,
 })
@@ -94,7 +83,7 @@ vim.api.nvim_create_autocmd({ 'InsertLeave', 'TextChanged', 'FocusLost', 'BufLea
 -- Format on :w (only when an LSP client is attached)
 vim.api.nvim_create_autocmd("BufWritePre", {
   callback = function(args)
-    if #vim.lsp.get_clients({ bufnr = args.buf }) > 0 then
+    if #vim.lsp.get_clients({ bufnr = args.buf, method = 'textDocument/formatting' }) > 0 then
       vim.lsp.buf.format({ bufnr = args.buf, timeout_ms = 2000 })
     end
   end,

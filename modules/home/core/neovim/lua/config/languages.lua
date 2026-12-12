@@ -16,20 +16,14 @@
 
 local cmp_capabilities = require('blink.cmp').get_lsp_capabilities()
 
-vim.lsp.config('lua_ls', { capabilities = cmp_capabilities })
-vim.lsp.enable('lua_ls')
-
-vim.lsp.config('nixd', { capabilities = cmp_capabilities })
-vim.lsp.enable('nixd')
-
-vim.lsp.config('zls', { capabilities = cmp_capabilities })
-vim.lsp.enable('zls')
-
-vim.lsp.config('ols', { capabilities = cmp_capabilities })
-vim.lsp.enable('ols')
-
-vim.lsp.config('glsl_analyzer', { capabilities = cmp_capabilities })
-vim.lsp.enable('glsl_analyzer')
+vim.lsp.config('nixd', {
+  settings = { nixd = { formatting = { command = { 'alejandra', '--quiet' } } } },
+})
+local servers = { 'lua_ls', 'nixd', 'zls', 'ols', 'glsl_analyzer' }
+for _, server in ipairs(servers) do
+  vim.lsp.config(server, { capabilities = cmp_capabilities })
+end
+vim.lsp.enable(servers)
 
 -- Godot / GDScript
 --
@@ -53,10 +47,12 @@ if nixCats('godot') then
     on_attach = function(client)
       -- Godot's LSP doesn't implement textDocument/didClose; suppress to
       -- avoid spurious errors when buffers are closed.
-      local _notify = client.notify
-      client.notify = function(method, params)
+      if client._did_close_filtered then return end
+      client._did_close_filtered = true
+      local notify = client.notify
+      function client:notify(method, ...)
         if method == 'textDocument/didClose' then return true end
-        return _notify(method, params)
+        return notify(self, method, ...)
       end
     end,
   })
@@ -73,17 +69,6 @@ if nixCats('godot') then
     end,
   })
 
-  -- Format .gd files with gdscript-formatter on save (overrides the generic
-  -- LSP format autocmd above, since Godot's LSP doesn't format).
-  vim.api.nvim_create_autocmd('BufWritePost', {
-    pattern = '*.gd',
-    callback = function(args)
-      local file = vim.fn.shellescape(vim.api.nvim_buf_get_name(args.buf))
-      vim.fn.system('gdscript-formatter --reorder-code ' .. file)
-      vim.cmd('silent! checktime')
-    end,
-  })
-
   -- C# via roslyn.nvim (Microsoft's official Roslyn LSP, same engine as
   -- VSCode's C# Dev Kit). Auto-attaches when a .cs buffer is opened inside
   -- a project containing a .sln/.slnx/.csproj. The plugin shells out to the
@@ -94,15 +79,22 @@ if nixCats('godot') then
     },
   })
 
-  -- Format .cs files with csharpier on save (Roslyn LSP doesn't format).
-  vim.api.nvim_create_autocmd('BufWritePost', {
-    pattern = '*.cs',
-    callback = function(args)
-      local file = vim.fn.shellescape(vim.api.nvim_buf_get_name(args.buf))
-      vim.fn.system('csharpier format ' .. file)
-      vim.cmd('silent! checktime')
-    end,
-  })
+  local function format_on_save(pattern, command, argument)
+    vim.api.nvim_create_autocmd('BufWritePost', {
+      pattern = pattern,
+      callback = function(args)
+        local file = vim.api.nvim_buf_get_name(args.buf)
+        local output = vim.fn.system({ command, argument, file })
+        if vim.v.shell_error ~= 0 then
+          vim.notify(('%s failed (%d): %s'):format(command, vim.v.shell_error, output), vim.log.levels.ERROR)
+          return
+        end
+        vim.cmd('checktime ' .. args.buf)
+      end,
+    })
+  end
+  format_on_save('*.gd', 'gdscript-formatter', '--reorder-code')
+  format_on_save('*.cs', 'csharpier', 'format')
 end
 
 vim.api.nvim_create_autocmd('LspAttach', {
@@ -121,8 +113,6 @@ vim.api.nvim_create_autocmd('LspAttach', {
     vim.keymap.set('n', 'K', vim.lsp.buf.hover, opts)
     vim.keymap.set('n', '<leader>rn', vim.lsp.buf.rename, opts)
     vim.keymap.set({ 'n', 'v' }, '<leader>ca', vim.lsp.buf.code_action, opts)
-    vim.keymap.set('n', '[d', vim.diagnostic.goto_prev, opts)
-    vim.keymap.set('n', ']d', vim.diagnostic.goto_next, opts)
     vim.keymap.set('n', '<leader>dd', vim.diagnostic.open_float, opts)
     vim.keymap.set('n', '<leader>dq', vim.diagnostic.setloclist, opts)
   end,

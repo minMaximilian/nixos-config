@@ -11,6 +11,12 @@ SPEC.loader.exec_module(url_privacy)
 
 
 class UrlPrivacyTests(unittest.TestCase):
+    def test_preserves_raw_query_and_fragment(self):
+        base = "https://example.org/a?x=a%20b&flag&x=%2f&empty=&sig=a+b%3D"
+        for value in (base, base + "&%75tm_source=test"):
+            self.assertEqual(url_privacy.transform(value + "#a?b", False), base + "#a?b")
+        self.assertEqual(url_privacy.transform(base + "#", False), base + "#")
+
     def test_removes_tracking_parameters_and_preserves_content(self):
         value = "https://example.com/page?id=42&utm_source=test&igsi=NTc4MTIwNjQ2YQ%3D%3D&si=secret#part"
         self.assertEqual(url_privacy.transform(value, False), "https://example.com/page?id=42#part")
@@ -20,6 +26,7 @@ class UrlPrivacyTests(unittest.TestCase):
             "x.com",
             "mobile.twitter.com",
             "nitter.privacydev.net",
+            "nitter.meowing.monster",
             "nitter.net",
             "twitterviewer.net",
         )
@@ -28,7 +35,7 @@ class UrlPrivacyTests(unittest.TestCase):
                 value = f"https://{host}/example/status/1?utm_source=test&lang=en#m"
                 self.assertEqual(
                     url_privacy.transform(value, True),
-                    "https://nitter.meowing.monster/example/status/1?lang=en#m",
+                    "https://ruf.st/example/status/1?lang=en#m",
                 )
 
     def test_redirect_does_not_match_host_lookalikes(self):

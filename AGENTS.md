@@ -25,8 +25,8 @@ and the affected locked upstream repositories.
 
 | Location | Responsibility |
 | --- | --- |
-| `flake.nix`, `parts/` | Inputs, outputs, dev shells, formatter and checks |
-| `hosts/default.nix` | Small native NixOS constructor |
+| `flake.nix`, `shells.nix` | Inputs, native `nixosSystem` constructor, outputs, dev shells and formatter |
+| `hosts/dual-monitor.nix` | Shared workspace placement and bar settings selected by both hosts |
 | `hosts/<host>/` | Hardware, storage layout, displays, host-only services and selections |
 | `users/max/` | Personal identity, HM integration, user persistence and password policy |
 | `profiles/nixos/` | Explicit base, workstation and gaming composition |
@@ -36,14 +36,15 @@ and the affected locked upstream repositories.
 | `modules/shared/theme.nix` | Only actually consumed, context-independent theme values |
 | `packages/` | Package construction; not user or host policy |
 | `lib/` | Small domain-specific pure helpers |
-| `tests/` | Regression checks and configuration snapshot expression |
+| `tests/` | Flake checks in `default.nix`, regression fixtures and configuration snapshots |
 
 Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before changing ownership.
 
 There is **no auto-discovery**, global vars bridge, import-all root, public
 NixOS module collection or public profile API. Import a feature explicitly from
-its owning profile/host. Use native options first; group package-only selections
-in profiles instead of creating one-option wrappers.
+its owning profile/host. The import selects a private feature; avoid redundant
+enable switches. Use native options first and put package lists in profiles
+or the selecting host. Shared theme values are plain data.
 
 ## Portable module contract
 
@@ -63,7 +64,7 @@ Only the six entries in `modules/home/exports.nix` are supported reusable module
 - An export addition/removal is a deliberate API change: update the manifest,
   consumer tests and documentation together.
 - Personal profiles are not portable exports. Use the documented source-only
-  import to avoid the personal root flake's absolute RSS input.
+  import to avoid evaluating unrelated personal flake inputs.
 
 ## State and behavior preservation
 

@@ -53,8 +53,8 @@
     ## — Specialised —
     # YTS — high-quality movie torrents
     yts = fetchurl {
-      url = "https://codeberg.org/lazulyra/qbit-plugins/raw/commit/2537f6ddeeea10a8580c1ff0a49769941c5edc38/yts/yts.py";
-      hash = "sha256-ywZjGbX2CSYhsh3rxDA9k3us0r2u9kPxdApRYUXL+54=";
+      url = "https://codeberg.org/lazulyra/qbit-plugins/raw/commit/1cc4d1b14d2fe08001dcf7174dfeed094c7e7d6e/yts/yts.py";
+      hash = "sha256-mwZw2Z95HYAhhYuUuqlUbapW8RMvzoAsoihr8Wsbkwg=";
     };
     # EZTV — TV shows (official qBittorrent plugin)
     eztv = fetchurl {

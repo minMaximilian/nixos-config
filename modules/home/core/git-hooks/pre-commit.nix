@@ -20,7 +20,7 @@
         if resolved=$(resolve_formatter ${lib.escapeShellArg cmd}); then
           if "$resolved" ${lib.escapeShellArgs args} "./$file"; then
             ${verboseEcho "  formatted with ${cmd}"}
-            git --literal-pathspecs add -- "$file"
+            printf '%s\0' "$file" >> "$tmp/formatted"
             return 0
           else
             echo "error: $resolved failed on $file" >&2
@@ -83,6 +83,11 @@
       return 0
     }
 
+    # Capture once: process substitution would hide a failed git diff.
+    tmp=$(mktemp -d)
+    trap 'rm -rf -- "$tmp"' EXIT
+    git diff --cached -z --name-only --diff-filter=ACMR > "$tmp/staged"
+
     # Check every staged path before formatting any of them. Restaging a partially
     # staged file would accidentally commit edits the user deliberately left out.
     while IFS= read -r -d ''' file; do
@@ -90,14 +95,18 @@
         echo "error: partially staged file: $file; stage or stash its remaining edits first" >&2
         exit 1
       fi
-    done < <(git diff --cached -z --name-only --diff-filter=ACMR)
+    done < "$tmp/staged"
 
     # Walk staged additions / copies / modifications / renames using NUL
     # delimiters so filenames with whitespace or newlines are handled safely.
     while IFS= read -r -d ''' file; do
       [[ -n "$file" ]] || continue
       format_file "$file"
-    done < <(git diff --cached -z --name-only --diff-filter=ACMR)
+    done < "$tmp/staged"
+
+    if [[ -s "$tmp/formatted" ]]; then
+      git --literal-pathspecs add --pathspec-from-file="$tmp/formatted" --pathspec-file-nul
+    fi
   '';
 in
   preCommitScript

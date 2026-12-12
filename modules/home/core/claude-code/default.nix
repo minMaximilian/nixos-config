@@ -4,34 +4,27 @@
   pkgs,
   ...
 }: let
-  inherit
-    (lib)
-    mkEnableOption
-    mkIf
-    ;
-
-  cfg = config.myOptions.claude-code;
+  inherit (config.myOptions.claude-code) relocateGlobalConfig;
 in {
-  options.myOptions.claude-code = {
-    enable = mkEnableOption "Claude Code CLI (configured manually with GLM Coding Plan via z.ai)";
-  };
+  options.myOptions.claude-code.relocateGlobalConfig =
+    lib.mkEnableOption "storing .claude.json inside the .claude directory";
 
-  config = mkIf cfg.enable {
-    home.packages = with pkgs; [
-      claude-code
+  config = {
+    home.packages = [
+      (
+        if relocateGlobalConfig
+        then
+          pkgs.writeShellScriptBin "claude" ''
+            # Explicitly setting the normal directory moves global state into it.
+            export CLAUDE_CONFIG_DIR="''${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
+            exec ${lib.getExe pkgs.claude-code} "$@"
+          ''
+        else pkgs.claude-code
+      )
     ];
 
-    # NOTE: ~/.claude/settings.json is intentionally NOT managed by home-manager.
-    # Configure it manually with the GLM Coding Plan env vars, e.g.:
-    #
-    # {
-    #   "env": {
-    #     "ANTHROPIC_AUTH_TOKEN": "<your z.ai api key>",
-    #     "ANTHROPIC_BASE_URL": "https://api.z.ai/api/anthropic",
-    #     "API_TIMEOUT_MS": "3000000"
-    #   }
-    # }
-    #
-    # See: https://docs.z.ai/scenario-example/develop-tools/claude
+    home.sessionVariables = lib.mkIf relocateGlobalConfig {
+      CLAUDE_CONFIG_DIR = "${config.home.homeDirectory}/.claude";
+    };
   };
 }

@@ -1,6 +1,6 @@
 {lib}: feeds: let
   inherit (lib) concatStringsSep mapAttrsToList escapeXML;
-  feedToOpml = name: feed: ''<outline text="${escapeXML name}" title="${escapeXML name}" type="rss" xmlUrl="${escapeXML feed.url}" />'';
+  feedToOpml = name: url: ''<outline text="${escapeXML name}" title="${escapeXML name}" type="rss" xmlUrl="${escapeXML url}" />'';
 
   categoryToOpml = category: feeds: ''
     <outline text="${escapeXML category}" title="${escapeXML category}">

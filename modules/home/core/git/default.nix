@@ -4,7 +4,7 @@
   config,
   ...
 }: let
-  inherit (lib) mkEnableOption mkIf mkOption types;
+  inherit (lib) mkEnableOption mkIf;
   cfg = config.myOptions.git;
 in {
   options.myOptions.git = {
@@ -17,14 +17,7 @@ in {
       package = pkgs.gitFull;
       lfs.enable = true;
       signing.format = "openpgp";
-      settings = {
-        core = {
-          editor = "nvim";
-        };
-        push = {
-          autoSetupRemote = true;
-        };
-      };
+      settings.push.autoSetupRemote = true;
     };
   };
 }
